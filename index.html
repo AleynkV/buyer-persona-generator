@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buyer Persona Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.1);
+      --border-strong: rgba(0,0,0,0.18);
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --text-tertiary: #9a9a9a;
+      --radius-md: 8px;
+      --radius-lg: 14px;
+      --font: 'DM Sans', system-ui, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161616;
+        --surface: #1f1f1f;
+        --border: rgba(255,255,255,0.09);
+        --border-strong: rgba(255,255,255,0.16);
+        --text-primary: #f0f0f0;
+        --text-secondary: #9a9a9a;
+        --text-tertiary: #666;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .page-header {
+      max-width: 680px;
+      margin: 0 auto 2rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #E1F5EE;
+      color: #0F6E56;
+      border: 0.5px solid #9FE1CB;
+      margin-bottom: 12px;
+    }
+
+    .page-header h1 {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      max-width: 680px;
+      margin: 0 auto 1.25rem;
+    }
+
+    .form-body { padding: 1.5rem; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .field input,
+    .field textarea {
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--text-primary);
+      background: var(--bg);
+      border: 0.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder { color: var(--text-tertiary); }
+
+    .field input:focus,
+    .field textarea:focus { border-color: #1D9E75; }
+
+    .field textarea { resize: none; height: 80px; line-height: 1.5; }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .form-note {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    button.generate {
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 22px;
+      border-radius: var(--radius-md);
+      background: #1D9E75;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button.generate:hover { opacity: 0.88; }
+    button.generate:active { transform: scale(0.98); }
+    button.generate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .error-box {
+      font-size: 13px;
+      color: #993C1D;
+      background: #FAECE7;
+      border: 0.5px solid #F5C4B3;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-top: 12px;
+    }
+
+    .loading {
+      padding: 2.5rem;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .dot::after {
+      content: '.';
+      animation: dots 1.2s infinite steps(1);
+    }
+
+    @keyframes dots {
+      0%   { content: '.'; }
+      33%  { content: '..'; }
+      66%  { content: '...'; }
+    }
+
+    .persona-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 1.5rem;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #E1F5EE;
+      color: #0F6E56;
+      font-size: 17px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .persona-name { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; }
+    .persona-role { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+
+    .demo-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 1rem 1.5rem;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .chip {
+      font-size: 12px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 0.5px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .chip strong { color: var(--text-primary); font-weight: 500; }
+
+    .sections-grid { display: grid; grid-template-columns: 1fr 1fr; }
+
+    .section {
+      padding: 1.125rem 1.5rem;
+      border-top: 0.5px solid var(--border);
+    }
+
+    .section:nth-child(odd) { border-right: 0.5px solid var(--border); }
+    .section.full { grid-column: 1 / -1; }
+
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text-primary);
+    }
+
+    .tag.teal   { background: #E1F5EE; color: #0F6E56;  border-color: #9FE1CB; }
+    .tag.amber  { background: #FAEEDA; color: #854F0B;  border-color: #FAC775; }
+    .tag.coral  { background: #FAECE7; color: #993C1D;  border-color: #F5C4B3; }
+    .tag.purple { background: #EEEDFE; color: #534AB7;  border-color: #CECBF6; }
+
+    .reset-row {
+      max-width: 680px;
+      margin: 14px auto 0;
+      text-align: right;
+    }
+
+    button.reset {
+      font-family: var(--font);
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    button.reset:hover { color: var(--text-primary); }
+
+    @media (max-width: 540px) {
+      .field-grid { grid-template-columns: 1fr; }
+      .sections-grid { grid-template-columns: 1fr; }
+      .section:nth-child(odd) { border-right: none; }
+      .section.full { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <span class="badge">AI Marketing Tool</span>
+    <h1>Buyer Persona Generator</h1>
+    <p>Enter your product, industry, and target market. AI builds a full strategic persona in seconds.</p>
+  </div>
+
+  <div class="card" id="formCard">
+    <div class="form-body">
+      <div class="field-grid">
+        <div class="field">
+          <label>Product / Service</label>
+          <input id="product" type="text" placeholder="e.g. CRM software for startups" />
+        </div>
+        <div class="field">
+          <label>Industry</label>
+          <input id="industry" type="text" placeholder="e.g. B2B SaaS, automotive" />
+        </div>
+        <div class="field full">
+          <label>Target Market</label>
+          <textarea id="target" placeholder="e.g. Small business owners aged 30–45 in the US looking to automate their sales process"></textarea>
+        </div>
+      </div>
+      <div class="form-footer">
+        <span class="form-note">Powered by Claude AI</span>
+        <button class="generate" id="genBtn" onclick="generatePersona()">Generate persona</button>
+      </div>
+      <div id="errMsg"></div>
+    </div>
+  </div>
+
+  <div id="personaOutput"></div>
+
+  <script>
+    async function generatePersona() {
+      const product  = document.getElementById('product').value.trim();
+      const industry = document.getElementById('industry').value.trim();
+      const target   = document.getElementById('target').value.trim();
+      const errEl    = document.getElementById('errMsg');
+      errEl.innerHTML = '';
+
+      if (!product || !industry || !target) {
+        errEl.innerHTML = '<div class="error-box">Please fill in all three fields before generating.</div>';
+        return;
+      }
+
+      const btn = document.getElementById('genBtn');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+
+      const output = document.getElementById('personaOutput');
+      output.innerHTML = `
+        <div class="card" style="max-width:680px;margin:0 auto;">
+          <div class="loading"><span class="dot">Building your persona</span></div>
+        </div>`;
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product, industry, target })
+        });
+
+        if (!res.ok) throw new Error('API error');
+
+        const persona = await res.json();
+        renderPersona(persona);
+
+      } catch (e) {
+        output.innerHTML = '';
+        errEl.innerHTML = '<div class="error-box">Something went wrong. Please try again.</div>';
+        btn.disabled = false;
+        btn.textContent = 'Generate persona';
+      }
+    }
+
+    function initials(name) {
+      return name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+    }
+
+    function tagHTML(arr, cls) {
+      return arr.map(t => `<span class="tag ${cls}">${t}</span>`).join('');
+    }
+
+    function renderPersona(p) {
+      const output = document.getElementById('personaOutput');
+
+      output.innerHTML = `
+        <div class="card" style="max-width:680px;margin:0 auto;">
+          <div class="persona-header">
+            <div class="avatar">${initials(p.name)}</div>
+            <div>
+              <p class="persona-name">${p.name}</p>
+              <p class="persona-role">${p.job_title} &middot; ${p.location}</p>
+            </div>
+          </div>
+
+          <div class="demo-row">
+            <span class="chip">Age <strong>${p.age_range}</strong></span>
+            <span class="chip">Income <strong>${p.income}</strong></span>
+            <span class="chip">Education <strong>${p.education}</strong></span>
+          </div>
+
+          <div style="padding:1.125rem 1.5rem;border-bottom:0.5px solid var(--border);">
+            <p style="font-size:14px;color:var(--text-secondary);font-style:italic;line-height:1.65;border-left:2.5px solid #1D9E75;padding-left:14px;">"${p.quote}"</p>
+          </div>
+
+          <div class="sections-grid">
+            <div class="section">
+              <p class="section-label">Pain points</p>
+              <div class="tag-list">${tagHTML(p.pain_points, 'coral')}</div>
+            </div>
+            <div class="section">
+              <p class="section-label">Personality &amp; values</p>
+              <div class="tag-list">${tagHTML([...p.personality_traits, ...p.values], 'purple')}</div>
+            </div>
+            <div class="section">
+              <p class="section-label">Preferred channels</p>
+              <div class="tag-list">${tagHTML(p.preferred_channels, 'teal')}</div>
+            </div>
+            <div class="section">
+              <p class="section-label">Messaging angles</p>
+              <div class="tag-list">${tagHTML(p.messaging_angles, 'amber')}</div>
+            </div>
+            <div class="section full">
+              <p class="section-label">Common objections</p>
+              <div class="tag-list">${tagHTML(p.objections, '')}</div>
+            </div>
+          </div>
+        </div>
+        <div class="reset-row">
+          <button class="reset" onclick="resetForm()">Generate another persona</button>
+        </div>`;
+    }
+
+    function resetForm() {
+      document.getElementById('personaOutput').innerHTML = '';
+      const btn = document.getElementById('genBtn');
+      btn.disabled = false;
+      btn.textContent = 'Generate persona';
+      document.getElementById('product').value  = '';
+      document.getElementById('industry').value = '';
+      document.getElementById('target').value   = '';
+    }
+  </script>
+</body>
+</html>
